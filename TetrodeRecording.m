@@ -3401,7 +3401,11 @@ classdef TetrodeRecording < handle
 				legend(hAxes, 'Location', 'Best');
 				title(hAxes, 'Peri-event time histogram');
 				if ~isempty(xRange)
-					xlim(hAxes, xRange);
+                    if numel(xRange) == 2
+					    xlim(hAxes, xRange);
+                    else
+                        xlim(hAxes, xRange(1, :));
+                    end
 				end				
 				hold off
 			end
@@ -3613,15 +3617,17 @@ classdef TetrodeRecording < handle
 
             % Create context menu (common to all channels, mark for delete, reorder, merge)
             cm = uicontextmenu(hFigure);
-            m0_0 = uimenu(cm, 'Text', 'Quick Inspect', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'JustSpikes'}, 'Accelerator', 'F');
+            uimenu(cm, 'Text', 'Quick Inspect', 'MenuSelectedFcn', @obj.PlotAllChannels_OnInspect, 'Accelerator', 'F');
             m0 = uimenu(cm, 'Text', 'Inspect');
-            m0_1 = uimenu(m0, 'Text', 'Press (Spontaneous)', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press (Spontaneous)'});
-            m0_2 = uimenu(m0, 'Text', 'Press/Stim', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Stim'});
-            m0_3 = uimenu(m0, 'Text', 'Lick/Stim', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Lick/Stim'});
-            m0_4 = uimenu(m0, 'Text', 'Press/Lick', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick'});
-            m0_5 = uimenu(m0, 'Text', 'Press/Lick (Spontaneous)', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick (Spontaneous)'});
-            m0_6 = uimenu(m0, 'Text', 'Stim1/Stim2', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Stim1/Stim2'});
-            m0_7 = uimenu(m0, 'Text', 'StimTwoColor', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'StimTwoColor'});
+            uimenu(m0, 'Text', 'Spikes', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'JustSpikess'});
+            uimenu(m0, 'Text', 'Press (Spontaneous)', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press (Spontaneous)'});
+            uimenu(m0, 'Text', 'Press/Stim', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Stim'});
+            uimenu(m0, 'Text', 'Lick/Stim', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Lick/Stim'});
+            uimenu(m0, 'Text', 'Press/Lick', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick'});
+            uimenu(m0, 'Text', 'Press/Lick (Spontaneous)', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick (Spontaneous)'});
+            uimenu(m0, 'Text', 'Stim1/Stim2', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Stim1/Stim2'});
+            uimenu(m0, 'Text', 'StimTwoColor', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'StimTwoColor'});
+            uimenu(m0, 'Text', 'Press/Lick/Stim1/Stim2', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick/Stim1/Stim2'});
             m1 = uimenu(cm, 'Text', 'Delete Channel', 'MenuSelectedFcn', @obj.PlotAllChannels_OnDeleteChn, 'Separator', true, 'Accelerator', 'D');
             m2 = uimenu(cm, 'Text', 'Delete Clusters...', 'MenuSelectedFcn', @obj.PlotAllChannels_OnDeleteClusters, 'Separator', true, 'Accelerator', 'X');
             m3 = uimenu(cm, 'Text', 'Merge Clusters...', 'MenuSelectedFcn', @obj.PlotAllChannels_OnMergeClusters, 'Accelerator', 'C');
@@ -3762,8 +3768,13 @@ classdef TetrodeRecording < handle
 
         function PlotAllChannels_OnInspect(obj, src, event, mode)
             if nargin < 4
-                mode = 'Press/Stim';
+                if isfield(obj.UserData, 'QuickInspectMode')
+                    mode = obj.UserData.QuickInspectMode;
+                else
+                    mode = 'JustSpikes';
+                end
             end
+            obj.UserData.QuickInspectMode = mode;
 
             fig = src;
             while ~isgraphics(fig, 'Figure')
@@ -3773,6 +3784,8 @@ classdef TetrodeRecording < handle
             channel = ax.UserData.Channel;
             
             switch mode
+                case 'JustSpikes'
+                    obj.PlotChannel(channel, JustSpikes=true);                    
                 case 'Press (Spontaneous)'
                     obj.PlotChannel(channel, 'Reference', 'TRIAL_START', 'Event', 'PressOn', 'Exclude', '', 'Event2', '', 'Exclude2', '', 'RasterXLim', [-6, 1], 'ExtendedWindow', [-0, 1], 'WaveformYLim', [-200, 200], 'PlotStim', false, 'Bins', 3);
                 case 'Press/Stim'
@@ -3787,8 +3800,12 @@ classdef TetrodeRecording < handle
                     obj.PlotChannel(channel, PlotStimBlue=true, PlotStimOrange=true, ExtendedWindow=[-0.25, 0.5]); % Legacy, only used for Sep2023 experiments
                 case 'StimTwoColor'
                     obj.PlotChannel(channel, TwoColorExperiment=true, ExtendedWindow=[-0.1, 0.5]);
-                case 'JustSpikes'
-                    obj.PlotChannel(channel, JustSpikes=true);                    
+                case 'Press/Lick/Stim1/Stim2'
+                    obj.PlotChannel(channel, Reference='TimeoutOn', Event='PressOn', Exclude='LickOn', ...
+                        Reference2='TimeoutOn', Event2='LickOn', Exclude2='PressOn', ...
+                        Reference3='LiveOpto1On', Event3='LiveOpto1Off', Exclude3='', ...
+                        Reference4='LiveOpto2On', Event4='LiveOpto2Off', Exclude4='', ...
+                        RasterXLim=[-6, 1; -6, 1; -2, 5; -2, 5], ExtendedWindow=[0, 1; 0, 1; -1, 1; -1, 1], WaveformYLim=[-200, 200], PlotStim=false);                    
             end
             fig.UserData.LastInspectMode = mode;
         end
@@ -4117,7 +4134,13 @@ classdef TetrodeRecording < handle
 			addParameter(p, 'Exclude', 'LickOn', @ischar);
 			addParameter(p, 'Reference2', '', @ischar);
 			addParameter(p, 'Event2', '', @ischar);
-			addParameter(p, 'Exclude2', '', @ischar);
+            addParameter(p, 'Exclude2', '', @ischar);
+            addParameter(p, 'Reference3', '', @ischar);
+            addParameter(p, 'Event3', '', @ischar);
+            addParameter(p, 'Exclude3', '', @ischar);
+            addParameter(p, 'Reference4', '', @ischar);
+            addParameter(p, 'Event4', '', @ischar);
+            addParameter(p, 'Exclude4', '', @ischar);
 			addParameter(p, 'Clusters', [], @isnumeric);
 			addParameter(p, 'ReferenceCluster', [], @isnumeric);
 			addParameter(p, 'WaveformWindow', [], @isnumeric);
@@ -4143,9 +4166,15 @@ classdef TetrodeRecording < handle
 			reference 			= p.Results.Reference;
 			event 				= p.Results.Event;
 			exclude 			= p.Results.Exclude;
-			reference2 			= p.Results.Reference2;            
+			reference2 			= p.Results.Reference2;
 			event2 				= p.Results.Event2;
-			exclude2 			= p.Results.Exclude2;
+            exclude2 			= p.Results.Exclude2;
+            reference3 			= p.Results.Reference3;
+            event3 				= p.Results.Event3;
+            exclude3 			= p.Results.Exclude3;
+            reference4 			= p.Results.Reference4;
+            event4 				= p.Results.Event4;
+            exclude4 			= p.Results.Exclude4;
 			clusters 			= p.Results.Clusters;
 			referenceCluster	= p.Results.ReferenceCluster;
 			waveformWindow 		= p.Results.WaveformWindow;
@@ -4171,6 +4200,17 @@ classdef TetrodeRecording < handle
 				iChannel = allChannels(1);
 			end
 
+            nRasters = 1;
+            if ~isempty(event2) || plotStim || (plotStimBlue && plotStimOrange)
+                nRasters = 2;
+            end
+            if ~isempty(event3)
+                nRasters = nRasters + 1;
+            end
+            if ~isempty(event4)
+                nRasters = nRasters + 1;
+            end
+
 			xRatio 	= 0.2;
 			yRatio 	= 0.6;
 			xMargin = 0.02;
@@ -4184,6 +4224,8 @@ classdef TetrodeRecording < handle
 			hUpHalf = (hUp - 2*yMargin)/2;
 			hDown 	= (1 - 2*fMargin)*(1 - yRatio) - 2*yMargin;
 			hHalf 	= (1 - 2*fMargin - 5*yMargin)*0.5;
+            hThird  = (1 - 2*fMargin - 7*yMargin)/3;
+            hQuarter = (1 - 2*fMargin - 9*yMargin)/4;
 			w 		= 1 - 2*fMargin - 2*xMargin;
 			wLeft	= (1 - 2*fMargin)*xRatio - 2*xMargin;
 			wRight	= (1 - 2*fMargin)*(1 - xRatio) - 2*xMargin;
@@ -4202,8 +4244,8 @@ classdef TetrodeRecording < handle
 				h.Figure = figure('Units', 'Normalized', 'OuterPosition', [0, 0, 1, 1], 'GraphicsSmoothing', 'on');
 				h.Figure.UserData.PlotMean = true;
 				h.Figure.UserData.ReferenceCluster = referenceCluster;
-                h.Figure.UserData.PlotRefreshEnabled = true;
-			end
+            end
+            h.Figure.UserData.PlotRefreshEnabled = true;
 			h.Figure.UserData.SelectedSampleIndex = []; % Selectively plot waveforms by sampleIndex. Reset everytime.
 			h.Figure.Name = displayName;
 
@@ -4217,12 +4259,22 @@ classdef TetrodeRecording < handle
 
 			h.Waveform 	= subplot('Position', [fMargin + xMargin, fMargin + 5*yMargin + hDown + hUpHalf, wLeft, hUpHalf], 'Tag', 'Waveform');
 			h.PCA 		= subplot('Position', [fMargin + xMargin, fMargin + 3*yMargin + hDown, wLeft, hUpHalf], 'Tag', 'PCA');
-			h.Raster	= subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 3*yMargin + hHalf, wRight, hHalf], 'Tag', 'Raster');
-			if (~isempty(event2) || plotStim || (plotStimBlue && plotStimOrange))
-				h.Raster2 = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + yMargin, wRight, hHalf], 'Tag', 'Raster2');
-			else
-				h.Raster2 = [];
-			end
+            h.Raster    = gobjects(nRasters, 1);
+            if nRasters <= 2
+			    h.Raster(1)	= subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 3*yMargin + hHalf, wRight, hHalf], 'Tag', 'Raster');
+			    if (~isempty(event2) || plotStim || (plotStimBlue && plotStimOrange))
+				    h.Raster(2) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + yMargin, wRight, hHalf], 'Tag', 'Raster2');
+                end
+            elseif nRasters == 3
+			    h.Raster(1)	= subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 5*yMargin + hThird*2, wRight, hThird], 'Tag', 'Raster');
+			    h.Raster(2) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 3*yMargin + hThird*1, wRight, hThird], 'Tag', 'Raster2');
+                h.Raster(3) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 1*yMargin + hThird*0, wRight, hThird], 'Tag', 'Raster3');
+            else%if nRasters == 4
+			    h.Raster(1)	= subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 7*yMargin + hQuarter*3, wRight, hQuarter], 'Tag', 'Raster');
+			    h.Raster(2) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 5*yMargin + hQuarter*2, wRight, hQuarter], 'Tag', 'Raster2');
+                h.Raster(3) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 3*yMargin + hQuarter*1, wRight, hQuarter], 'Tag', 'Raster3');
+                h.Raster(4) = subplot('Position', [fMargin + xMargin + wLeft + 2*xMargin, fMargin + 1*yMargin + hQuarter*0, wRight, hQuarter], 'Tag', 'Raster4');
+            end
 			h.PETH 		= subplot('Position', [fMargin + xMargin, fMargin + yMargin, wLeft, hDown], 'Tag', 'PETH');
 
 			if isempty(clusters)
@@ -4453,8 +4505,12 @@ classdef TetrodeRecording < handle
 			hButtonNextChn = uicontrol(h.Figure,...
 				'Style', 'pushbutton',...
 				'String', 'Next Chn',...
-				'Callback', {@(~, ~) obj.PlotChannel(nextChn, 'Reference', reference, 'Event', event, 'Exclude', exclude, 'Reference2', reference2, 'Event2', event2, 'Exclude2', exclude2, 'Clusters', clusters, ...
-                'ReferenceCluster', referenceCluster, 'WaveformWindow', waveformWindow, 'ExtendedWindow', extendedWindow, 'MinTrialLength', minTrialLength, 'Bins', bins, ...
+				'Callback', {@(~, ~) obj.PlotChannel(nextChn, ...
+                'Reference', reference, 'Event', event, 'Exclude', exclude, ...
+                'Reference2', reference2, 'Event2', event2, 'Exclude2', exclude2, ...
+                'Reference3', reference3, 'Event3', event3, 'Exclude3', exclude3, ...
+                'Reference4', reference4, 'Event4', event4, 'Exclude4', exclude4, ...
+                'Clusters', clusters, 'ReferenceCluster', referenceCluster, 'WaveformWindow', waveformWindow, 'ExtendedWindow', extendedWindow, 'MinTrialLength', minTrialLength, 'Bins', bins, ...
                 'BinMethod', binMethod, 'SpikeRateWindow', spikeRateWindow, 'RasterXLim', rasterXLim, 'WaveformYLim', waveformYLim, 'FontSize', fontSize, 'PrintMode', printMode, ...
                 'FrameRate', frameRate, 'PlotStim', plotStim, 'PlotPETH', plotPETH, 'Fig', h.Figure, ...
                 'PlotStimBlue', plotStimBlue, 'PlotStimOrange', plotStimOrange, 'TwoColorExperiment', isTCE)},...
@@ -4482,8 +4538,12 @@ classdef TetrodeRecording < handle
 			hButtonPrevChn = uicontrol(h.Figure,...
 				'Style', 'pushbutton',...
 				'String', 'Prev Chn',...
-				'Callback', {@(~, ~) obj.PlotChannel(prevChn, 'Reference', reference, 'Event', event, 'Exclude', exclude, 'Reference2', reference2, 'Event2', event2, 'Exclude2', exclude2, 'Clusters', clusters, ...
-                'ReferenceCluster', referenceCluster, 'WaveformWindow', waveformWindow, 'ExtendedWindow', extendedWindow, 'MinTrialLength', minTrialLength, 'Bins', bins, ...
+				'Callback', {@(~, ~) obj.PlotChannel(prevChn, ...
+                'Reference', reference, 'Event', event, 'Exclude', exclude, ...
+                'Reference2', reference2, 'Event2', event2, 'Exclude2', exclude2, ...
+                'Reference3', reference3, 'Event3', event3, 'Exclude3', exclude3, ...
+                'Reference4', reference4, 'Event4', event4, 'Exclude4', exclude4, ...
+                'Clusters', clusters, 'ReferenceCluster', referenceCluster, 'WaveformWindow', waveformWindow, 'ExtendedWindow', extendedWindow, 'MinTrialLength', minTrialLength, 'Bins', bins, ...
                 'BinMethod', binMethod, 'SpikeRateWindow', spikeRateWindow, 'RasterXLim', rasterXLim, 'WaveformYLim', waveformYLim, 'FontSize', fontSize, 'PrintMode', printMode, ...
                 'FrameRate', frameRate, 'PlotStim', plotStim, 'Fig', h.Figure, ...
                 'PlotStimBlue', plotStimBlue, 'PlotStimOrange', plotStimOrange, 'TwoColorExperiment', isTCE)},...
@@ -4497,18 +4557,20 @@ classdef TetrodeRecording < handle
 			obj.ReplotChannel(iChannel, p, h);
 
             if h.Figure.UserData.PlotRefreshEnabled
-                if (~isempty(event2) || plotStim)
-                    numTrials = max(h.Raster.Children(1).YData);
-                    numTrials2 = max(h.Raster2.Children(1).YData);
-                    hRasterUp = (1 - 2*fMargin - 5*yMargin)*numTrials/(numTrials + numTrials2);
-                    hRasterDown = (1 - 2*fMargin - 5*yMargin)*numTrials2/(numTrials + numTrials2);
-                    h.Raster.Position(2) = fMargin + 3*yMargin + hRasterDown;
-                    h.Raster2.Position(2) = fMargin + yMargin;
-                    h.Raster.Position(4) = hRasterUp;
-                    h.Raster2.Position(4) = hRasterDown;
-                else
-                    h.Raster.Position(2) = fMargin + yMargin;
-                    h.Raster.Position(4) = (1 - 2*fMargin - 2*yMargin); 
+                if nRasters <= 2
+                    if (~isempty(event2) || plotStim)
+                        numTrials = max(h.Raster(1).Children(1).YData);
+                        numTrials2 = max(h.Raster(2).Children(1).YData);
+                        hRasterUp = (1 - 2*fMargin - 5*yMargin)*numTrials/(numTrials + numTrials2);
+                        hRasterDown = (1 - 2*fMargin - 5*yMargin)*numTrials2/(numTrials + numTrials2);
+                        h.Raster(1).Position(2) = fMargin + 3*yMargin + hRasterDown;
+                        h.Raster(2).Position(2) = fMargin + yMargin;
+                        h.Raster(1).Position(4) = hRasterUp;
+                        h.Raster(2).Position(4) = hRasterDown;
+                    else
+                        h.Raster(1).Position(2) = fMargin + yMargin;
+                        h.Raster(1).Position(4) = (1 - 2*fMargin - 2*yMargin); 
+                    end
                 end
             end
 
@@ -4588,7 +4650,13 @@ classdef TetrodeRecording < handle
 			exclude 		= p.Results.Exclude;
             reference2      = p.Results.Reference2;
 			event2 			= p.Results.Event2;
-			exclude2 		= p.Results.Exclude2;
+            exclude2 		= p.Results.Exclude2;
+            reference3      = p.Results.Reference3;
+            event3 			= p.Results.Event3;
+            exclude3 		= p.Results.Exclude3;
+            reference4      = p.Results.Reference4;
+            event4 			= p.Results.Event4;
+            exclude4 		= p.Results.Exclude4;
 			waveformWindow 	= p.Results.WaveformWindow;
 			extendedWindow 	= p.Results.ExtendedWindow;
 			minTrialLength 	= p.Results.MinTrialLength;
@@ -4612,7 +4680,18 @@ classdef TetrodeRecording < handle
             if ~h.Figure.UserData.PlotRefreshEnabled
                 return
             end
-            
+
+            nRasters = 1;
+            if ~isempty(event2) || plotStim || (plotStimBlue && plotStimOrange)
+                nRasters = 2;
+            end
+            if ~isempty(event3)
+                nRasters = nRasters + 1;
+            end
+            if ~isempty(event4)
+                nRasters = nRasters + 1;
+            end
+
 			clusters = h.Figure.UserData.SelectedClusters;
 			plotMean = h.Figure.UserData.PlotMean;
 			referenceCluster = h.Figure.UserData.ReferenceCluster;
@@ -4637,52 +4716,71 @@ classdef TetrodeRecording < handle
 			% Replot newly selected clusters
             if ~justSpikes
                 if isTCE
-			        if isgraphics(h.Raster, 'Axes')
+                    extWind = extendedWindow(1, :);
+			        if isgraphics(h.Raster(1), 'Axes')
 				        obj.RasterStim(iChannel, TwoColorExperiment=true, Clusters=clusters, ...
-					        ExtendedWindow=extendedWindow, SelectedSampleIndex=selectedSampleIndex, ...
-					        Ax=h.Raster);
+					        ExtendedWindow=extWind, SelectedSampleIndex=selectedSampleIndex, ...
+					        Ax=h.Raster(1));
                     end
                 elseif plotStimBlue && plotStimOrange
-			        if isgraphics(h.Raster, 'Axes')
+                    extWind = extendedWindow(1, :);
+			        if isgraphics(h.Raster(1), 'Axes')
 				        obj.RasterStim(iChannel, 'TrialEvent', 'StimBlueOn', 'StimOnEvent', 'StimBlueOn', 'StimOffEvent', 'StimBlueOff', ...
                             'Clusters', clusters,...
-					        'ExtendedWindow', extendedWindow, 'XLim', [-0.1, 0.5],...
+					        'ExtendedWindow', extWind, 'XLim', [-0.1, 0.5],...
 					        'SelectedSampleIndex', selectedSampleIndex,...
-					        'Ax', h.Raster);
+					        'Ax', h.Raster(1));
                     end
-			        if isgraphics(h.Raster2, 'Axes')
+                    if size(extendedWindow, 1) == 1
+                        extWind = extendedWindow(1, :);
+                    else
+                        extWind = extendedWindow(2, :);
+                    end
+			        if isgraphics(h.Raster(2), 'Axes')
 				        obj.RasterStim(iChannel, 'TrialEvent', 'StimOrangeOn', 'StimOnEvent', 'StimOrangeOn', 'StimOffEvent', 'StimOrangeOff', ...
                             'Clusters', clusters,...
-					        'ExtendedWindow', extendedWindow, 'XLim', [-0.1, 0.5],...
+					        'ExtendedWindow', extWind, 'XLim', [-0.1, 0.5],...
 					        'SelectedSampleIndex', selectedSampleIndex,...
-					        'Ax', h.Raster2);
+					        'Ax', h.Raster(2));
                     end
                 else
-			        if isgraphics(h.Raster, 'Axes')
+			        if isgraphics(h.Raster(1), 'Axes')
+                        xl = rasterXLim(1, :);
+                        extWind = extendedWindow(1, :);
 				        obj.Raster(iChannel, reference, event, exclude, 'Clusters', clusters,...
-					        'AlignTo', 'Event', 'ExtendedWindow', extendedWindow, 'XLim', rasterXLim,...
+					        'AlignTo', 'Event', 'ExtendedWindow', extWind, 'XLim', xl,...
 					        'SelectedSampleIndex', selectedSampleIndex, 'Sort', true,...
-					        'Ax', h.Raster);
+					        'Ax', h.Raster(1));
                         if plotPETH
 				            obj.PETH(iChannel, reference, event, exclude, 'Clusters', clusters,...
 					            'MinTrialLength', minTrialLength, 'Bins', bins, 'BinMethod', binMethod,...
-					            'SpikeRateWindow', spikeRateWindow, 'ExtendedWindow', extendedWindow,...
+					            'SpikeRateWindow', spikeRateWindow, 'ExtendedWindow', extWind,...
 					            'SelectedSampleIndex', selectedSampleIndex,...
-                                'XLim', rasterXLim, ...
+                                'XLim', xl, ...
 					            'Ax', h.PETH);
                         end
 			        end
         
-			        if isgraphics(h.Raster2, 'Axes')
-				        if ~plotStim
+                    if isgraphics(h.Raster(2), 'Axes')
+                        if size(extendedWindow, 1) == 1
+                            extWind = extendedWindow(1, :);
+                        else
+                            extWind = extendedWindow(2, :);
+                        end
+                        if ~plotStim
+                            if size(rasterXLim, 1) == 1
+                                xl = rasterXLim(1, :);
+                            else
+                                xl = rasterXLim(2, :);
+                            end
 					        obj.Raster(iChannel, reference2, event2, exclude2, 'Clusters', clusters,...
-						        'AlignTo', 'Event', 'ExtendedWindow', extendedWindow, 'XLim', rasterXLim,...
+						        'AlignTo', 'Event', 'ExtendedWindow', extWind, 'XLim', xl,...
 						        'SelectedSampleIndex', selectedSampleIndex, 'Sort', true,...
-						        'Ax', h.Raster2);		
+						        'Ax', h.Raster(2));		
                 	        if plotPETH
 					            obj.PETH(iChannel, reference2, event2, exclude2, 'Clusters', clusters,...
 						            'MinTrialLength', minTrialLength, 'Bins', bins, 'BinMethod', binMethod,...
-						            'SpikeRateWindow', spikeRateWindow, 'ExtendedWindow', extendedWindow,...
+						            'SpikeRateWindow', spikeRateWindow, 'ExtendedWindow', extWind,...
 						            'SelectedSampleIndex', selectedSampleIndex,...
 						            'LineStyle', '--',...
                                     'XLim', rasterXLim, ...
@@ -4690,10 +4788,44 @@ classdef TetrodeRecording < handle
                             end
 				        else
 					        obj.RasterStim(iChannel, 'Clusters', clusters,...
-						        'ExtendedWindow', extendedWindow, 'XLim', [0, 2],...
+						        'ExtendedWindow', extWind, 'XLim', [0, 2],...
 						        'SelectedSampleIndex', selectedSampleIndex,...
-						        'Ax', h.Raster2);
+						        'Ax', h.Raster(2));
 				        end
+                    end
+
+                    if isgraphics(h.Raster(3), 'Axes')
+                        if size(rasterXLim, 1) == 1
+                            xl = rasterXLim(1, :);
+                        else
+                            xl = rasterXLim(3, :);
+                        end
+                        if size(extendedWindow, 1) == 1
+                            extWind = extendedWindow(1, :);
+                        else
+                            extWind = extendedWindow(3, :);
+                        end
+                        obj.Raster(iChannel, reference3, event3, exclude3, 'Clusters', clusters,...
+                            'AlignTo', 'Reference', 'ExtendedWindow', extWind, 'XLim', xl,...
+                            'SelectedSampleIndex', selectedSampleIndex, 'Sort', false,...
+                            'Ax', h.Raster(3));
+                    end
+
+                    if isgraphics(h.Raster(4), 'Axes')
+                        if size(rasterXLim, 1) == 1
+                            xl = rasterXLim(1, :);
+                        else
+                            xl = rasterXLim(4, :);
+                        end
+                        if size(extendedWindow, 1) == 1
+                            extWind = extendedWindow(1, :);
+                        else
+                            extWind = extendedWindow(4, :);
+                        end
+                        obj.Raster(iChannel, reference4, event4, exclude4, 'Clusters', clusters,...
+                            'AlignTo', 'Reference', 'ExtendedWindow', extWind, 'XLim', xl,...
+                            'SelectedSampleIndex', selectedSampleIndex, 'Sort', false,...
+                            'Ax', h.Raster(4));
                     end
                 end
             end
@@ -5276,9 +5408,9 @@ classdef TetrodeRecording < handle
 			% Add onButtonDown EH for all axes
 			set(h.Waveform, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Waveform', false});
 			set(h.PCA, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Feature', false});
-			set(h.Raster, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', false});
-			set(h.Raster2, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', false});
-			set([h.Waveform, h.PCA, h.Raster, h.Raster2], 'Box', 'on', 'LineWidth', 2, 'XColor', 'r', 'YColor', 'r');
+			set(h.Raster(1), 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', false});
+			set(h.Raster(2), 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', false});
+			set([h.Waveform, h.PCA, h.Raster(1), h.Raster(2)], 'Box', 'on', 'LineWidth', 2, 'XColor', 'r', 'YColor', 'r');
 		end
 
 		function GUIExcludeSpikes(obj, hButton, evnt, iChannel, p, h)
@@ -5287,9 +5419,9 @@ classdef TetrodeRecording < handle
 			% Add onButtonDown EH for all axes
 			set(h.Waveform, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Waveform', true});
 			set(h.PCA, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Feature', true});
-			set(h.Raster, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', true});
-			set(h.Raster2, 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', true});
-			set([h.Waveform, h.PCA, h.Raster, h.Raster2], 'Box', 'on', 'LineWidth', 2, 'XColor', 'r', 'YColor', 'r');
+			set(h.Raster(1), 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', true});
+			set(h.Raster(2), 'ButtonDownFcn', {@obj.GUISelectSpikesOnAxesSelected, iChannel, p, h, 'Raster', true});
+			set([h.Waveform, h.PCA, h.Raster(1), h.Raster(2)], 'Box', 'on', 'LineWidth', 2, 'XColor', 'r', 'YColor', 'r');
 		end
 
 		function GUISelectAllSpikes(obj, hButton, evnt, iChannel, p, h)
@@ -5301,11 +5433,11 @@ classdef TetrodeRecording < handle
 
 		function GUISelectSpikesOnAxesSelected(obj, hAxes, evnt, iChannel, p, h, selectionMode, exclude)
 			% Remove onButtonDown EH for all axes
-			set([h.Waveform, h.PCA, h.Raster, h.Raster2], 'ButtonDownFcn', '');
+			set([h.Waveform, h.PCA, h.Raster(1), h.Raster(2)], 'ButtonDownFcn', '');
 
 			switch lower(selectionMode)
 				case 'waveform'
-					set([h.PCA, h.Raster], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
+					set([h.PCA, h.Raster(1)], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
 					switch evnt.Button
 						case 1 % LMB - hoop mode
 							[x, y] = getline(hAxes);
@@ -5325,7 +5457,7 @@ classdef TetrodeRecording < handle
 							end
 					end
 				case 'feature'
-					set([h.Waveform, h.Raster], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
+					set([h.Waveform, h.Raster(1)], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
 					[x, y] = getline(hAxes, 'closed');
 					polygon = [x, y];
 					if size(polygon, 1) >= 3
@@ -5350,7 +5482,7 @@ classdef TetrodeRecording < handle
 						selection = [];
 					end
 				otherwise
-					set([h.Waveform, h.PCA, h.Raster, h.Raster2], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
+					set([h.Waveform, h.PCA, h.Raster(1), h.Raster(2)], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
 					obj.GUIBusy(h.Figure, false);
 					return
 			end
@@ -5369,7 +5501,7 @@ classdef TetrodeRecording < handle
 				end
 			end
 
-			set([h.Waveform, h.PCA, h.Raster, h.Raster2], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
+			set([h.Waveform, h.PCA, h.Raster(1), h.Raster(2)], 'Box', 'off', 'LineWidth', 0.5, 'XColor', 'k', 'YColor', 'k');
 
 			obj.ReplotChannel(iChannel, p, h);
 
@@ -5548,12 +5680,30 @@ classdef TetrodeRecording < handle
 					timestamps 	= timestamps(selected);
 				end
 
-				[~, ~, bins] = histcounts(timestamps, edges);
-				oddBins = rem(bins, 2) ~= 0;	% Spikes in odd bins occur between reference and event, should keep these spikes
+                if all(diff(edges)>0)
+                    [~, ~, bins] = histcounts(timestamps, edges);
+    				oddBins = rem(bins, 2) ~= 0;	% Spikes in odd bins occur between reference and event, should keep these spikes
 
-				timestamps 	= timestamps(oddBins);
-				sampleIndex = sampleIndex(oddBins);
-				trials 		= (bins(oddBins) + 1)/2;
+    				timestamps 	= timestamps(oddBins);
+    				sampleIndex = sampleIndex(oddBins);
+    				trials 		= (bins(oddBins) + 1)/2;
+                else
+                    assert(mod(length(edges), 2) == 0)
+                    timestampsUnique = timestamps;
+                    sampleIndexUnique = sampleIndex;
+                    timestamps = cell(length(edges)/2, 1);
+                    sampleIndex = cell(length(edges)/2, 1);
+                    trials = cell(length(edges)/2, 1);
+                    for iBin = 1:length(edges)/2
+                        [a, b] = isin(timestampsUnique, [edges(iBin*2-1), edges(iBin*2)], true, true);
+                        timestamps{iBin} = timestampsUnique(a:b);
+                        sampleIndex{iBin} = sampleIndexUnique(a:b);
+                        trials{iBin} = iBin*ones(size(timestamps{iBin}));
+                    end
+                    timestamps = cat(2, timestamps{:});
+                    sampleIndex = cat(2, sampleIndex{:});
+                    trials = cat(2, trials{:});
+                end
 
 				varargout = {sampleIndex, timestamps, trials};
 			end
@@ -6280,7 +6430,7 @@ classdef TetrodeRecording < handle
 						else
 							hFigure = TR(iTr).PlotChannel(thisChannel, 'PrintMode', true, 'Clusters', thisCluster, 'ReferenceCluster', thisRefCluster, 'Reference', 'CueOn', 'Event', 'PressOn', 'Exclude', 'LickOn', 'Event2', '', 'Exclude2', '', 'WaveformWindow', waveformWindow, 'WaveformYLim', waveformYLim, 'RasterXLim', rasterXLim, 'ExtendedWindow', extendedWindow, 'PlotStim', false);
 						end
-						TR(iTr).GUISavePlot([], [], hFigure, 'Reformat', reformat, 'CopyLegend', copyLegend, 'CopyLabel', copyLabel, 'Filename', char(sprintf("%s Chn%d Unit%d", TR(iTr).GetExpName(), TR(iTr).SelectedChannels(thisChannel), thisCluster)));
+						TR(iTr).GUISavePlot([], [], hFigure, 'Reformat', reformat, 'CopyLegend', copyLegend, 'CopyLabel', copyLabel, 'Filename', char(sprintf("%s[ Chn%d Unit%d", TR(iTr).GetExpName(), TR(iTr).SelectedChannels(thisChannel), thisCluster)));
                         try
                             close(hFigure.Figure)
                         end
