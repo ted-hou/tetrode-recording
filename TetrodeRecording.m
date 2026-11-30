@@ -3795,7 +3795,11 @@ classdef TetrodeRecording < handle
                 case 'Press/Lick'
                     obj.PlotChannel(channel, 'Reference', 'CueOn', 'Event', 'PressOn', 'Exclude', 'LickOn', 'Event2', 'LickOn', 'Exclude2', 'PressOn', 'RasterXLim', [-6, 1], 'ExtendedWindow', [-1, 1], 'WaveformYLim', [-200, 200], 'PlotStim', false);
                 case 'Press/Lick (Spontaneous)'
-                    obj.PlotChannel(channel, 'Reference', 'PressOff', 'Event', 'PressOn', 'Exclude', 'LickOn', 'Reference2', 'LickOff', 'Event2', 'LickOn', 'Exclude2', 'PressOn', 'RasterXLim', [-6, 1], 'ExtendedWindow', [0, 0], 'WaveformYLim', [-200, 200], 'PlotStim', false);                    
+                    if ~isfield(obj.DigitalEvents, 'TimeoutOn')
+                        obj.PlotChannel(channel, 'Reference', 'PressOff', 'Event', 'PressOn', 'Exclude', 'LickOn', 'Reference2', 'LickOff', 'Event2', 'LickOn', 'Exclude2', 'PressOn', 'RasterXLim', [-6, 1], 'ExtendedWindow', [0, 0], 'WaveformYLim', [-200, 200], 'PlotStim', false);                    
+                    else
+                        obj.PlotChannel(channel, 'Reference', 'TimeoutOn', 'Event', 'PressOn', 'Exclude', 'LickOn', 'Reference2', 'TimeoutOn', 'Event2', 'LickOn', 'Exclude2', 'PressOn', 'RasterXLim', [-6, 1], 'ExtendedWindow', [0, 0], 'WaveformYLim', [-200, 200], 'PlotStim', false);                    
+                    end
                 case 'Stim1/Stim2'
                     obj.PlotChannel(channel, PlotStimBlue=true, PlotStimOrange=true, ExtendedWindow=[-0.25, 0.5]); % Legacy, only used for Sep2023 experiments
                 case 'StimTwoColor'
@@ -4761,7 +4765,7 @@ classdef TetrodeRecording < handle
                         end
 			        end
         
-                    if isgraphics(h.Raster(2), 'Axes')
+                    if nRasters>=2 && isgraphics(h.Raster(2), 'Axes')
                         if size(extendedWindow, 1) == 1
                             extWind = extendedWindow(1, :);
                         else
@@ -4794,7 +4798,7 @@ classdef TetrodeRecording < handle
 				        end
                     end
 
-                    if isgraphics(h.Raster(3), 'Axes')
+                    if nRasters>=3 && isgraphics(h.Raster(3), 'Axes')
                         if size(rasterXLim, 1) == 1
                             xl = rasterXLim(1, :);
                         else
@@ -4811,7 +4815,7 @@ classdef TetrodeRecording < handle
                             'Ax', h.Raster(3));
                     end
 
-                    if isgraphics(h.Raster(4), 'Axes')
+                    if nRasters>=4 && isgraphics(h.Raster(4), 'Axes')
                         if size(rasterXLim, 1) == 1
                             xl = rasterXLim(1, :);
                         else
