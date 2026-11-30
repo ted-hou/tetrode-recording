@@ -64,14 +64,14 @@ end
 
 %% Load sorted data on a different PC
 clear, clc
-folder = 'C:\SERVER\daisy38\daisy38_20261119';
+folder = 'C:\SERVER\daisy39\daisy39_20261112';
 
 tr = TetrodeRecording();
 tr.SelectFiles(NeuropixelPath=folder)
 tr.LoadNeuropixelIO();
 [~, sessionName] = fileparts(folder);
 sessionDate = strsplit(sessionName, '_'); sessionDate = sessionDate{end};
-if sessionDate < 20261110
+if datetime(sessionDate, Format='uuuuMMdd') < datetime('20261110', Format='uuuuMMdd')
     tr.ParseNeuropixelIO(DigitalChannels={'Sync', 0; 'Lick', 1; 'Press', 2; 'Reward', 3; 'Timeout', 4; 'Mot2Busy', 5; 'CueLeft', 6; 'CueRight', 7});
 else
     tr.ParseNeuropixelIO(DigitalChannels={'Sync', 0; 'Lick', 1; 'Press', 2; 'Reward', 3; 'Timeout', 4; 'UseLever', 5; 'LiveOpto1', 6; 'LiveOpto2', 7});
@@ -99,13 +99,11 @@ tr.SaveSpikes(Channels=channels, Path='Spikes_Sorted')
 
 %% Script to batch remove cluster 1 and recluster into 3
 channels = 1:8;
-
 for chn = channels
     tr.ClusterRemove(chn, 1);
     tr.FeatureExtract(chn, Method='PCA', Dimension=3, WaveformWindow=[-0.5, 0.5])
     tr.Cluster(chn, Method='kmeans', NumClusters=2)
 end
-
 
 tr.PlotAllChannels(Channels=1:32, plotMethod='mean')
 
