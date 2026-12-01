@@ -3709,7 +3709,9 @@ classdef TetrodeRecording < handle
                             'FaceAlpha', 0.15, 'EdgeColor', 'none');
                 end
             end
-            ylim(ax, yRange);            
+            ylim(ax, yRange);
+            sr = length(obj.Spikes(channel).Timestamps) / (obj.Spikes(channel).Timestamps(end) - obj.Spikes(channel).Timestamps(1));
+            text(ax, t(end), ax.YLim(2), sprintf('%.1f', sr), HorizontalAlignment='right', VerticalAlignment='top')
         end
         
         function PlotAllChannels_OnContextMenuOpened(obj, src, event, m1, m2, m3, m4)
