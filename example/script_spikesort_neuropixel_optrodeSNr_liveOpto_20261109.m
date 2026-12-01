@@ -81,6 +81,15 @@ channels = 1:128;
 tr.LoadSpikes(channels, Path='Spikes_AutoSortedIterative');
 tr.PlotAllChannels(Channels=channels, plotMethod='mean')
 
+%% Remove channel1 from certain channels and recluster
+channelsWithArtifacts = [10:16, 18:25, 27, 30, 32, 34:40, 42:50, 52, 54:63, 65, 67:68, 71, 73:76, 78:79, 83:86, 88:94, 96:97, 99:104, 106, 108, 110, 116:126, 128];
+for chn = channelsWithArtifacts
+    tr.ClusterRemove(chn, 1);
+end
+tr.IterativeArtifactRemoval(channelsWithArtifacts, MinSpikeRate=0.5, KIterative=4, KFinal=2, MaxIters=5, ...
+                DimensionIterative=3, DimensionFinal=10, FeatureMethod='PCA', ClusterMethod='kmeans', ...
+                WaveformWindow=[-0.5, 0.5]);
+clear chn
 %%
 tr.SaveSpikes(Channels=channels, Path='Spikes_Sorted')
 channels = 129:256;
