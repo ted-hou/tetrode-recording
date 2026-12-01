@@ -11,7 +11,7 @@ folders = { ...
     % 'C:\SERVER\daisy38\daisy38_20261111', ... SNr somBiPOLES Optrode, NEW OPTO channels, stopped at channel 290; weired results over 2GB/channel spikes
     'C:\SERVER\daisy38\daisy38_20261119', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted
     'C:\SERVER\daisy38\daisy38_20261120', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted; s[ecial session just to test if unilateral vs. bilateral stim causes rotations -> optrode side causes CW or CCW rotation in mouse with blue or orange light
-    'C:\SERVER\daisy39\daisy39_20261112', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted
+    'C:\SERVER\daisy39\daisy39_20261112', ... SNr somBiPOLES Optrode, NEW OPTO channels, sorted, few high-firing units
     'C:\SERVER\daisy39\daisy39_20261113', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted
     'C:\SERVER\daisy39\daisy39_20261117', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted
     'C:\SERVER\daisy39\daisy39_20261118', ... SNr somBiPOLES Optrode, NEW OPTO channels, autosorted
@@ -64,7 +64,7 @@ end
 
 %% Load sorted data on a different PC
 clear, clc
-folder = 'C:\SERVER\daisy39\daisy39_20261112';
+folder = 'C:\SERVER\daisy39\daisy39_20261113';
 
 tr = TetrodeRecording();
 tr.SelectFiles(NeuropixelPath=folder)
@@ -81,15 +81,6 @@ channels = 1:128;
 tr.LoadSpikes(channels, Path='Spikes_AutoSortedIterative');
 tr.PlotAllChannels(Channels=channels, plotMethod='mean')
 
-%% Remove channel1 from certain channels and recluster
-channelsWithArtifacts = [10:16, 18:25, 27, 30, 32, 34:40, 42:50, 52, 54:63, 65, 67:68, 71, 73:76, 78:79, 83:86, 88:94, 96:97, 99:104, 106, 108, 110, 116:126, 128];
-for chn = channelsWithArtifacts
-    tr.ClusterRemove(chn, 1);
-end
-tr.IterativeArtifactRemoval(channelsWithArtifacts, MinSpikeRate=0.5, KIterative=4, KFinal=2, MaxIters=5, ...
-                DimensionIterative=3, DimensionFinal=10, FeatureMethod='PCA', ClusterMethod='kmeans', ...
-                WaveformWindow=[-0.5, 0.5]);
-clear chn
 %%
 tr.SaveSpikes(Channels=channels, Path='Spikes_Sorted')
 channels = 129:256;
@@ -105,14 +96,15 @@ tr.PlotAllChannels(Channels=channels, plotMethod='mean')
 %%
 tr.SaveSpikes(Channels=channels, Path='Spikes_Sorted')
 
-
-%% Script to batch remove cluster 1 and recluster into 3
-channels = 1:8;
-for chn = channels
+%% Script to remove cluster1 from certain channels and recluster
+channelsWithArtifacts = [10:16, 18:25, 27, 30, 32, 34:40, 42:50, 52, 54:63, 65, 67:68, 71, 73:76, 78:79, 83:86, 88:94, 96:97, 99:104, 106, 108, 110, 116:126, 128];
+for chn = channelsWithArtifacts
     tr.ClusterRemove(chn, 1);
-    tr.FeatureExtract(chn, Method='PCA', Dimension=3, WaveformWindow=[-0.5, 0.5])
-    tr.Cluster(chn, Method='kmeans', NumClusters=2)
 end
+tr.IterativeArtifactRemoval(channelsWithArtifacts, MinSpikeRate=0.5, KIterative=4, KFinal=2, MaxIters=5, ...
+                DimensionIterative=3, DimensionFinal=10, FeatureMethod='PCA', ClusterMethod='kmeans', ...
+                WaveformWindow=[-0.5, 0.5]);
+clear chn
 
 tr.PlotAllChannels(Channels=1:32, plotMethod='mean')
 
@@ -140,6 +132,7 @@ for iSession = 1:length(folders)
         tr.SelectFiles(NeuropixelPath=folders{iSession});
         tr.LoadNeuropixelIO();
         tr.ParseNeuropixelIO(DigitalChannels={'Sync', 0; 'Lick', 1; 'Press', 2; 'Reward', 3; 'Timeout', 4; 'Mot2Busy', 5; 'CueLeft', 6; 'CueRight', 7});
+
 
         % IterativeArtifactRemoval (OnionPeeling): Load spikes
         for iChunk = 1:(384/chunkSize)
