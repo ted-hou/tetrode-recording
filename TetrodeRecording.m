@@ -3627,6 +3627,7 @@ classdef TetrodeRecording < handle
             uimenu(m0, 'Text', 'Press/Lick (Spontaneous)', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick (Spontaneous)'});
             uimenu(m0, 'Text', 'Stim1/Stim2', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Stim1/Stim2'});
             uimenu(m0, 'Text', 'StimTwoColor', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'StimTwoColor'});
+            uimenu(m0, 'Text', 'Press/Lick/Stim1', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick/Stim1'});
             uimenu(m0, 'Text', 'Press/Lick/Stim1/Stim2', 'MenuSelectedFcn', {@obj.PlotAllChannels_OnInspect, 'Press/Lick/Stim1/Stim2'});
             m1 = uimenu(cm, 'Text', 'Delete Channel', 'MenuSelectedFcn', @obj.PlotAllChannels_OnDeleteChn, 'Separator', true, 'Accelerator', 'D');
             m2 = uimenu(cm, 'Text', 'Delete Clusters...', 'MenuSelectedFcn', @obj.PlotAllChannels_OnDeleteClusters, 'Separator', true, 'Accelerator', 'X');
@@ -3804,12 +3805,17 @@ classdef TetrodeRecording < handle
                     obj.PlotChannel(channel, PlotStimBlue=true, PlotStimOrange=true, ExtendedWindow=[-0.25, 0.5]); % Legacy, only used for Sep2023 experiments
                 case 'StimTwoColor'
                     obj.PlotChannel(channel, TwoColorExperiment=true, ExtendedWindow=[-0.1, 0.5]);
+                case 'Press/Lick/Stim1'
+                    obj.PlotChannel(channel, Reference='TimeoutOn', Event='PressOn', Exclude='LickOn', ...
+                        Reference2='TimeoutOn', Event2='LickOn', Exclude2='PressOn', ...
+                        Reference3='LaserModBlueOn', Event3='LaserModBlueOff', Exclude3='', ...
+                        RasterXLim=[-6, 1; -6, 1; -2, 5], ExtendedWindow=[0, 1; 0, 1; -1, 1], WaveformYLim=[-200, 200], PlotStim=false);
                 case 'Press/Lick/Stim1/Stim2'
                     obj.PlotChannel(channel, Reference='TimeoutOn', Event='PressOn', Exclude='LickOn', ...
                         Reference2='TimeoutOn', Event2='LickOn', Exclude2='PressOn', ...
                         Reference3='LiveOpto1On', Event3='LiveOpto1Off', Exclude3='', ...
                         Reference4='LiveOpto2On', Event4='LiveOpto2Off', Exclude4='', ...
-                        RasterXLim=[-6, 1; -6, 1; -2, 5; -2, 5], ExtendedWindow=[0, 1; 0, 1; -1, 1; -1, 1], WaveformYLim=[-200, 200], PlotStim=false);                    
+                        RasterXLim=[-6, 1; -6, 1; -2, 5; -2, 5], ExtendedWindow=[0, 1; 0, 1; -1, 1; -1, 1], WaveformYLim=[-200, 200], PlotStim=false);
             end
             fig.UserData.LastInspectMode = mode;
         end
