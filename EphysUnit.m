@@ -1167,16 +1167,21 @@ classdef EphysUnit < handle
                 iStart = ia(iExp);
                 iEnd = ia(iExp + 1) - 1;
                 theseObjs = obj(iStart:iEnd);
-                [r, ~, pairIndices] = theseObjs.xcorr('count', resolution=0.002, normalize=false, useCorr=true);
-
-                duplicatePairs = pairIndices(r > threshold, :);
-                isDup = false(length(theseObjs), 1);
-                for iPair = 1:size(duplicatePairs, 1)
-                    assert(duplicatePairs(iPair, 2) > duplicatePairs(iPair, 1))
-                    isDup(duplicatePairs(iPair, 2)) = true;
+                if length(theseObjs) > 1
+                    [r, ~, pairIndices] = theseObjs.xcorr('count', resolution=0.002, normalize=false, useCorr=true);
+    
+                    duplicatePairs = pairIndices(r > threshold, :);
+                    isDup = false(length(theseObjs), 1);
+                    for iPair = 1:size(duplicatePairs, 1)
+                        assert(duplicatePairs(iPair, 2) > duplicatePairs(iPair, 1))
+                        isDup(duplicatePairs(iPair, 2)) = true;
+                    end
+                    isDuplicate{iExp} = isDup;
+                    fprintf('Removed %i duplicate units out of %i.\n', nnz(isDup), length(theseObjs))
+                else
+                    isDuplicate{iExp} = false(length(theseObjs), 1);
+                    fprintf('No duplicates removed since there is only %i unit.\n', length(theseObjs))
                 end
-                isDuplicate{iExp} = isDup;
-                fprintf('Removed %i duplicate units out of %i.\n', nnz(isDup), length(theseObjs))
             end
 
             isDuplicate = cat(1, isDuplicate{:});
